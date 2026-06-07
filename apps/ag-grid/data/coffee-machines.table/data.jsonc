@@ -1,0 +1,338 @@
+// Coffee Machines — sample data for terratable prototype comparison
+// Mix of remote image URLs and local asset paths (assets/*.jpg)
+// 30 rows covering all column types: text, image, number, enum, rating, tags, markdown, url
+[
+  {
+    "id": "0001",
+    "name": "Acme Capsule One",
+    // Remote image URL
+    "image": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=200&q=80",
+    "price": 129,
+    "type": "capsule",
+    "rating": 4,
+    "tags": ["compact", "fast-warmup"],
+    "notes": "Great for **mornings**. Limited milk frothing.",
+    "url": "https://example.com/acme-capsule-one"
+  },
+  {
+    "id": "0002",
+    "name": "Barista Pro X",
+    // Local asset image
+    "image": "assets/barista-pro-x.jpg",
+    "price": 749,
+    "type": "espresso",
+    "rating": 5,
+    "tags": ["pid", "dual-boiler", "prosumer"],
+    "notes": "Serious machine. Needs a **grinder** and ideally a water filter.\n\n> Temperature stability is excellent.",
+    "url": "https://example.com/barista-pro-x"
+  },
+  {
+    "id": "0003",
+    "name": "Moka Stovetop Classic",
+    "image": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&q=80",
+    "price": 35,
+    "type": "moka",
+    "rating": 4,
+    "tags": ["stovetop", "no-electricity", "classic"],
+    "notes": "The timeless **Bialetti** style. Use medium-fine grind.\n\n- Works on gas or induction\n- Clean immediately after use",
+    "url": "https://example.com/moka-classic"
+  },
+  {
+    "id": "0004",
+    "name": "DripMaster 5000",
+    "image": "assets/dripmaster-5000.jpg",
+    "price": 89,
+    "type": "drip",
+    "rating": 3,
+    "tags": ["programmable", "12-cup"],
+    "notes": "Decent drip machine. _Programmable timer_ is handy but brew temp is slightly low.",
+    "url": "https://example.com/dripmaster-5000"
+  },
+  {
+    "id": "0005",
+    "name": "AeroPress Go",
+    "image": "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=200&q=80",
+    "price": 45,
+    "type": "aeropress",
+    "rating": 5,
+    "tags": ["travel", "lightweight", "versatile"],
+    "notes": "Best travel brewer. Produces **concentrate** or full cup depending on technique.\n\n> Nearly impossible to get a bad cup.",
+    "url": "https://example.com/aeropress-go"
+  },
+  {
+    "id": "0006",
+    "name": "French Press Grand",
+    "image": "assets/french-press-grand.jpg",
+    "price": 55,
+    "type": "french-press",
+    "rating": 4,
+    "tags": ["full-body", "no-filter", "simple"],
+    "notes": "Rich, full-bodied brew. Use **coarse grind** and steep 4 minutes.",
+    "url": "https://example.com/french-press-grand"
+  },
+  {
+    "id": "0007",
+    "name": "NespressoVertuo Next",
+    "image": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=200&q=80",
+    "price": 179,
+    "type": "capsule",
+    "rating": 4,
+    "tags": ["capsule", "centrifusion", "milk-frother-included"],
+    "notes": "Uses centrifusion technology. Capsules are **proprietary** but quality is high.",
+    "url": "https://example.com/vertuo-next"
+  },
+  {
+    "id": "0008",
+    "name": "ECM Synchronika",
+    "image": "assets/ecm-synchronika.jpg",
+    "price": 2299,
+    "type": "espresso",
+    "rating": 5,
+    "tags": ["pid", "dual-boiler", "e61", "high-end"],
+    "notes": "Top-tier home espresso machine.\n\n- E61 group head\n- Dual PID for brew and steam\n- **Built to last decades**",
+    "url": "https://example.com/ecm-synchronika"
+  },
+  {
+    "id": "0009",
+    "name": "Chemex Six-Cup",
+    "image": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&q=80",
+    "price": 49,
+    "type": "drip",
+    "rating": 5,
+    "tags": ["pour-over", "elegant", "thick-filter"],
+    "notes": "Iconic pour-over. The thick **Chemex filters** remove oils for a very clean cup.",
+    "url": "https://example.com/chemex-six-cup"
+  },
+  {
+    "id": "0010",
+    "name": "De'Longhi Dedica Arte",
+    "image": "assets/dedica-arte.jpg",
+    "price": 299,
+    "type": "espresso",
+    "rating": 4,
+    "tags": ["compact", "slim", "15-bar"],
+    "notes": "Compact espresso machine for smaller kitchens. 15-bar pump.\n\n> Good entry point into home espresso.",
+    "url": "https://example.com/dedica-arte"
+  },
+  {
+    "id": "0011",
+    "name": "Clever Dripper",
+    "image": "https://images.unsplash.com/photo-1502741224143-90386d7f8c82?w=200&q=80",
+    "price": 32,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["immersion", "beginner-friendly", "clean-cup"],
+    "notes": "Hybrid between pour-over and French press. **Full immersion** until you place it on a cup.",
+    "url": "https://example.com/clever-dripper"
+  },
+  {
+    "id": "0012",
+    "name": "Rocket Appartamento",
+    "image": "assets/rocket-appartamento.jpg",
+    "price": 1499,
+    "type": "espresso",
+    "rating": 5,
+    "tags": ["e61", "hx", "italian-design"],
+    "notes": "Heat-exchange machine with gorgeous Italian design.\n\n- E61 group head\n- Side panels available in copper or white\n- **Excellent steam power**",
+    "url": "https://example.com/rocket-appartamento"
+  },
+  {
+    "id": "0013",
+    "name": "Hario V60",
+    "image": "https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=200&q=80",
+    "price": 22,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["pour-over", "spiral-ribs", "light-roast"],
+    "notes": "The classic pour-over dripper. Spiral ribs create **helical flow**. Best with light roasts.",
+    "url": "https://example.com/hario-v60"
+  },
+  {
+    "id": "0014",
+    "name": "Breville Barista Express",
+    "image": "assets/barista-express.jpg",
+    "price": 699,
+    "type": "espresso",
+    "rating": 4,
+    "tags": ["built-in-grinder", "all-in-one", "beginner"],
+    "notes": "Espresso machine with built-in conical burr grinder. Great **all-in-one** for beginners.\n\n> Dose and grind size are adjustable.",
+    "url": "https://example.com/barista-express"
+  },
+  {
+    "id": "0015",
+    "name": "Moccamaster KBG",
+    "image": "https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=200&q=80",
+    "price": 329,
+    "type": "drip",
+    "rating": 5,
+    "tags": ["sbca-certified", "thermal", "precise-temp"],
+    "notes": "SCAA-certified drip machine. Brews at the ideal **92–96 °C**. Built to last 10+ years.",
+    "url": "https://example.com/moccamaster-kbg"
+  },
+  {
+    "id": "0016",
+    "name": "Sage Precision Brewer",
+    "image": "assets/sage-precision-brewer.jpg",
+    "price": 259,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["sbca-certified", "programmable", "bloom-cycle"],
+    "notes": "SCA-certified with a bloom cycle to **degas grounds** before brewing. Great flavour.",
+    "url": "https://example.com/sage-precision-brewer"
+  },
+  {
+    "id": "0017",
+    "name": "Flair 58",
+    "image": "https://images.unsplash.com/photo-1610889556528-9a770e32642f?w=200&q=80",
+    "price": 380,
+    "type": "espresso",
+    "rating": 5,
+    "tags": ["manual", "lever", "no-electricity"],
+    "notes": "Manual lever espresso press. Requires a **separate kettle** and grinder.\n\n- Full pressure control\n- No electricity needed\n- **Exceptional shot quality**",
+    "url": "https://example.com/flair-58"
+  },
+  {
+    "id": "0018",
+    "name": "Wacaco Nanopresso",
+    "image": "assets/nanopresso.jpg",
+    "price": 65,
+    "type": "espresso",
+    "rating": 4,
+    "tags": ["travel", "manual", "portable"],
+    "notes": "Handheld espresso maker. No electricity needed. Produces **18 bar** via hand pump.\n\n> Best portable espresso option.",
+    "url": "https://example.com/nanopresso"
+  },
+  {
+    "id": "0019",
+    "name": "Fellow Stagg EKG",
+    "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200&q=80",
+    "price": 195,
+    "type": "drip",
+    "rating": 5,
+    "tags": ["kettle", "variable-temp", "gooseneck"],
+    "notes": "Electric gooseneck kettle with **precise temperature control**. Essential for pour-over.\n\n- Hold temp feature\n- Minimalist design\n- App connectivity (optional)",
+    "url": "https://example.com/stagg-ekg"
+  },
+  {
+    "id": "0020",
+    "name": "Technivorm Moccamaster KBGV",
+    "image": "assets/moccamaster-kbgv.jpg",
+    "price": 359,
+    "type": "drip",
+    "rating": 5,
+    "tags": ["sbca-certified", "volume-control", "handmade"],
+    "notes": "Handmade in the Netherlands. Volume control valve lets you brew a **partial carafe**.",
+    "url": "https://example.com/moccamaster-kbgv"
+  },
+  {
+    "id": "0021",
+    "name": "Jura E8",
+    "image": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&q=80",
+    "price": 1299,
+    "type": "capsule",
+    // Bean-to-cup super-automatic
+    "rating": 4,
+    "tags": ["super-automatic", "bean-to-cup", "app-control"],
+    "notes": "Super-automatic bean-to-cup machine. **12 specialties** at the touch of a button.",
+    "url": "https://example.com/jura-e8"
+  },
+  {
+    "id": "0022",
+    "name": "La Marzocco Linea Mini",
+    "image": "assets/linea-mini.jpg",
+    "price": 4999,
+    "type": "espresso",
+    "rating": 5,
+    "tags": ["commercial-grade", "dual-boiler", "pid", "iconic"],
+    "notes": "Commercial-grade machine for the home. **Dual boiler**, dual PID, saturated group head.\n\n> The benchmark all others are measured against.",
+    "url": "https://example.com/linea-mini"
+  },
+  {
+    "id": "0023",
+    "name": "Illy Y3.3",
+    "image": "https://images.unsplash.com/photo-1551030173-122aabc4489c?w=200&q=80",
+    "price": 99,
+    "type": "capsule",
+    "rating": 3,
+    "tags": ["illy-capsule", "compact", "budget"],
+    "notes": "Entry-level illy capsule machine. Limited to illy iperEspresso capsules.",
+    "url": "https://example.com/illy-y3"
+  },
+  {
+    "id": "0024",
+    "name": "Bonavita 8-Cup",
+    "image": "assets/bonavita-8cup.jpg",
+    "price": 79,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["sbca-certified", "showerhead", "affordable"],
+    "notes": "Affordable SCA-certified drip brewer with a wide **showerhead** for even saturation.",
+    "url": "https://example.com/bonavita-8cup"
+  },
+  {
+    "id": "0025",
+    "name": "Delter Press",
+    "image": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=200&q=80",
+    "price": 58,
+    "type": "aeropress",
+    "rating": 4,
+    "tags": ["no-agitation", "clean-cup", "travel"],
+    "notes": "Injection brewing prevents agitation. Produces a very **clean, bright cup**.",
+    "url": "https://example.com/delter-press"
+  },
+  {
+    "id": "0026",
+    "name": "ROK Espresso GC",
+    "image": "assets/rok-espresso.jpg",
+    "price": 169,
+    "type": "espresso",
+    "rating": 3,
+    "tags": ["manual", "lever", "no-electricity", "budget"],
+    "notes": "Manual lever machine. Good **entry point** into manual espresso but requires practice.",
+    "url": "https://example.com/rok-espresso"
+  },
+  {
+    "id": "0027",
+    "name": "Nespresso Citiz",
+    "image": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=200&q=80",
+    "price": 149,
+    "type": "capsule",
+    "rating": 3,
+    "tags": ["original-line", "compact", "classic-design"],
+    "notes": "Classic Nespresso Original Line machine. Fast 25-second heat-up time.",
+    "url": "https://example.com/nespresso-citiz"
+  },
+  {
+    "id": "0028",
+    "name": "Osaka Pour-Over Set",
+    "image": "assets/osaka-pourover.jpg",
+    "price": 42,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["pour-over", "glass", "gift-worthy"],
+    "notes": "Beautiful glass pour-over set. **Gift-worthy** and produces excellent results with any dripper.",
+    "url": "https://example.com/osaka-pourover"
+  },
+  {
+    "id": "0029",
+    "name": "Bialetti Moka Express 6-Cup",
+    "image": "https://images.unsplash.com/photo-1504630083234-14187a9df0f5?w=200&q=80",
+    "price": 38,
+    "type": "moka",
+    "rating": 5,
+    "tags": ["stovetop", "iconic", "aluminum"],
+    "notes": "The original **Moka pot** design, unchanged since 1933.\n\n- 6-cup = 3 espresso cups\n- Use medium-fine grind\n- Never fully tighten when hot",
+    "url": "https://example.com/moka-express-6cup"
+  },
+  {
+    "id": "0030",
+    "name": "Timemore Slim Plus",
+    "image": "assets/timemore-slim-plus.jpg",
+    "price": 89,
+    "type": "drip",
+    "rating": 4,
+    "tags": ["pour-over", "stainless-filter", "no-paper"],
+    "notes": "Stainless steel pour-over with no paper filters needed. Lets through **more oils** for body.",
+    "url": "https://example.com/timemore-slim-plus"
+  }
+]

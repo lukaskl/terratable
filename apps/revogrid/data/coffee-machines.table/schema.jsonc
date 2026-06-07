@@ -1,0 +1,21 @@
+// Coffee Machines — schema for terratable prototype comparison
+// Column types: text, image, number, enum, rating, tags, markdown, url
+{
+  "title": "Coffee Machines",
+  "columns": [
+    { "key": "name",   "label": "Name",   "type": "text" },
+    { "key": "image",  "label": "Photo",  "type": "image" },
+    { "key": "price",  "label": "Price",  "type": "number", "unit": "EUR" },
+    {
+      "key": "type",
+      "label": "Type",
+      "type": "enum",
+      // Valid values for the type column
+      "options": ["capsule", "drip", "espresso", "moka", "french-press", "aeropress"]
+    },
+    { "key": "rating", "label": "Rating", "type": "rating", "max": 5 },
+    { "key": "tags",   "label": "Tags",   "type": "tags" },
+    { "key": "notes",  "label": "Notes",  "type": "markdown" },
+    { "key": "url",    "label": "Link",   "type": "url" }
+  ]
+}
