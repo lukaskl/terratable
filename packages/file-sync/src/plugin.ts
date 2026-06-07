@@ -1,18 +1,10 @@
-import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
+import sirv from "sirv";
 import type { Plugin, ViteDevServer } from "vite";
 import type { FileSyncOptions } from "./types.js";
 
 const ECHO_GUARD_MS = 500;
-const MIME_TYPES: Record<string, string> = {
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".svg": "image/svg+xml",
-};
 
 /**
  * Convert an absolute path to a POSIX-style relative path from tableDir.
@@ -169,20 +161,18 @@ export function fileSync(options: FileSyncOptions): Plugin {
       });
 
       // ── static asset route ────────────────────────────────────────────────
-      // Serves files from tableDir/assets/* under /table-assets/*
+      // Serves files from tableDir/assets/* under /table-assets/*.
+      // `sirv` handles MIME detection, ETag, range requests, and path-traversal
+      // protection — replacing the hand-rolled MIME map + stream server.
+      // `dev: true` disables long-lived caching and re-stats each request, so
+      // assets edited/replaced on disk show up immediately (this is a live editor).
+      const assetsDir = path.join(tableDir, "assets");
+      const serveAssets = existsSync(assetsDir)
+        ? sirv(assetsDir, { dev: true, etag: true })
+        : null;
       server.middlewares.use("/table-assets", (req, res, next) => {
-        if (!req.url) return next();
-        const relative = decodeURIComponent(req.url.replace(/^\//, ""));
-        const abs = path.resolve(tableDir, "assets", relative);
-        if (!abs.startsWith(path.join(tableDir, "assets") + path.sep)) {
-          res.statusCode = 403;
-          res.end("Forbidden");
-          return;
-        }
-        if (!existsSync(abs)) return next();
-        res.setHeader("Content-Type", MIME_TYPES[path.extname(abs).toLowerCase()] ?? "application/octet-stream");
-        res.setHeader("Cache-Control", "no-cache");
-        createReadStream(abs).pipe(res);
+        if (!serveAssets) return next();
+        serveAssets(req, res, next);
       });
     },
   };

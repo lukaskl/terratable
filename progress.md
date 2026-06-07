@@ -17,12 +17,12 @@ Schema-agnostic two-way file⇄browser bridge. Key design decisions and gotchas 
 
 - **Transport**: Vite's built-in WebSocket (`server.ws`) for both directions
 - **Paths on the wire**: relative to `tableDir` (e.g. `"data.jsonc"`), never absolute — avoids macOS path-normalisation mismatches in the echo guard
-- **Echo guard**: timestamp-based (`recentWrites` map, relative-path keys, 500ms window) + client-side content-equality guard as a second layer
+- **Echo guard**: timestamp-based (`recentWrites` map, relative-path keys, 500ms window) + client-side content-equality guard as a second layer. ⚠️ _Known fragility (§7):_ the 500 ms window can be fooled by two edits inside it, and can wrongly suppress a legitimate external edit landing in that window. No library needed — a server-side content-hash comparison (mirroring the client-side content-equality check already in `RevoTable.tsx`) would be more robust and essentially free. Revisit before adding more writers/features.
 - **`handleHotUpdate` hook**: returns `[]` for all files inside `tableDir` — this is critical. Without it Vite detects `data.jsonc` changing and triggers a full page reload, reverting all edits
 - **`config()` hook**: injects `awaitWriteFinish: { stabilityThreshold: 200 }` into Vite's chokidar config
 - **Initial data pull**: browser sends `"file:request"` WS custom event on mount; server replies with `"file:changed"` to that specific client. HTTP fetch was tried first but Vite's SPA fallback intercepted every GET and returned `index.html`
-- **Static asset route**: `/table-assets/*` → `tableDir/assets/*` (read-only, for local image files)
-- **Save endpoint**: `POST /api/save { path: relPath, content }` — writes bytes as-is, no JSON interpretation
+- **Static asset route**: `/table-assets/*` → `tableDir/assets/*` (read-only, for local image files). Served by [`sirv`](https://github.com/lukeed/sirv) (`dev: true`) — handles MIME detection, ETag, range requests, and path-traversal protection. Replaced an earlier hand-rolled MIME map + `createReadStream` server (code-review cleanup). **Requires `pnpm install`** to pull the new `sirv` dependency in `packages/file-sync`.
+- **Save endpoint**: `POST /api/save { path: relPath, content }` — writes bytes as-is, no JSON interpretation. _Cleanup candidate:_ the manual request-chunk concatenation (`collectBody`) is exactly what [`raw-body`](https://github.com/stream-utils/raw-body) handles (size limits, encoding, error handling) — worth swapping if/when this endpoint gets hardened.
 
 Exports: `./plugin` (Vite plugin), `./client` (browser utilities), `./types`
 
@@ -67,6 +67,7 @@ Package: `@revolist/react-datagrid@4.23.13`
 Working features:
 
 - All 30 rows rendered with rich HTML cell templates: image thumbnails, star ratings, rendered markdown (real HTML via `innerHTML`), formatted numbers, enum chips with colour coding, tags chips, URL anchor links
+  - ⚠️ _Security:_ the markdown `cellTemplate` injects `marked.parse()` output straight into the cell via `innerHTML` with no sanitization. `notes` is file-controlled and F10 adds pasted-link rich text, so this is an XSS vector. Wrap with [`DOMPurify`](https://github.com/cure53/DOMPurify) (`DOMPurify.sanitize(marked.parse(raw))`) — natural to do alongside F10.
 - Column sort (click header) — built-in
 - Column filter row (string filter for text/enum/tags/url, number filter for price) — built-in
 - Column resize (drag column border) — built-in via `resize={true}`
@@ -166,13 +167,15 @@ All further feature work targets `apps/revogrid` exclusively.
 | F06 | Correct field-type parsing                 | 🟢 Easy    | Coerce value by column type in `onAfteredit` before `jsonc-parser.modify`                          |
 | F07 | Delete tags and photos                     | 🟢 Easy    | Handle Delete/Backspace on selected cell; write `null` / `[]` back to disk                         |
 | F08 | Active filter indicator on column header   | 🟡 Medium  | Custom header template or CSS targeting RevoGrid's filter-active state                             |
-| F09 | Undo / redo (cmd+Z, IndexedDB via `idb`)   | 🔴 Hard    | New history subsystem; intercept all edits; persist across reloads; two owners (fs / webapp)       |
+| F09 | Undo / redo (cmd+Z, IndexedDB via `idb`)   | 🟡 Medium  | Library-backed history instead of hand-built: (A) immer `produceWithPatches` or (B) `zundo` + zustand; persist patch log via `idb`; two owners (fs / webapp) |
 | F10 | Rich text editing (paste URL as hyperlink) | 🔴 Hard    | TipTap (or similar) in custom editor; Markdown `[text](url)` serialisation; HTML renderer in cell  |
 | F11 | Paste photo from clipboard → filesystem    | 🔴 Hard    | Clipboard API + new `/api/upload-asset` endpoint in file-sync plugin; cell update                  |
 | F12 | Multiple images field (append on paste)    | 🔴 Hard    | New `images[]` column type + thumbnail strip renderer; depends on F11 upload endpoint              |
 | F13 | Add / remove rows                          | 🟢 Easy    | Toolbar button appends blank row; delete selected row; both via JSONC write                        |
 | F14 | Add / remove columns                       | 🟡 Medium  | Column-picker UI; write new column to `schema.jsonc`; add/remove key from all rows in `data.jsonc` |
 | F15 | Change column type                         | 🔴 Hard    | Type-migration logic (best-effort value coercion); update `schema.jsonc` + re-coerce `data.jsonc`  |
+| F16 | Fix local asset serving (`/table-assets/*`)| 🟡 Medium  | `sirv` static route is shadowed by Vite's SPA fallback — requests fall through to `index.html`     |
+| F17 | Fix markdown copy/paste round-trip         | 🟡 Medium  | Copy must put raw markdown on the clipboard, not rendered HTML/text — rendered multi-block content is being split across cells on paste |
 
 ---
 
@@ -214,11 +217,18 @@ When a filter is active on a column, visually distinguish its header (e.g. highl
 
 ### F09 — Undo / redo (cmd+Z / cmd+shift+Z)
 
-Intercept cell edits and maintain a history stack. Use `idb` (the IndexedDB wrapper library) to persist history across page reloads. Support two "owners" of history entries: `filesystem` (external file change) and `webapp` (in-browser edit). Undo reverts the last entry; redo re-applies it. History stored per table path.
+Intercept cell edits and maintain a history stack. Support two "owners" of history entries: `filesystem` (external file change) and `webapp` (in-browser edit). Undo reverts the last entry; redo re-applies it. History stored per table path, persisted across page reloads via `idb` (the IndexedDB wrapper library).
+
+**Don't hand-build the history subsystem** (this is why it was originally scoped 🔴). Two viable library-backed approaches — pick one before starting:
+
+- **Option A — immer `produceWithPatches`.** Each edit runs through immer, which emits both the forward patch and its inverse patch. The list of inverse patches *is* the undo stack (and the forward patches are the redo stack); `applyPatches` replays either direction. Store/state-agnostic, so it drops straight into the current `useState`/`persist` flow with no architecture change. Persist the patch log with `idb` as above.
+- **Option B — [`zundo`](https://github.com/charkour/zundo).** A temporal middleware for a [zustand](https://github.com/pmndrs/zustand) store: wrap the store and you get `undo()`/`redo()`/`clear()` plus a bounded history for free, with built-in `partialize`/`limit`/`equality` options. Lower-effort if grid state is migrated into a zustand store anyway; heavier if it isn't, since it implies adopting zustand. Still persist via `idb`.
+
+Either way the two "owners" (`filesystem` vs `webapp`) become tags on history entries. This drops the feature to 🟡.
 
 ### F10 — Rich text editing (links in text fields)
 
-For `text` and `markdown` columns: if the user has a URL in the clipboard and text selected, pasting should insert a hyperlink (Markdown `[text](url)` for markdown columns; a `<a>` for text columns). Use a lightweight rich text editor (e.g. TipTap) in the cell editor popup. The cell renderer should display rendered HTML with clickable links.
+For `text` and `markdown` columns: if the user has a URL in the clipboard and text selected, pasting should insert a hyperlink (Markdown `[text](url)` for markdown columns; a `<a>` for text columns). Use a lightweight rich text editor (e.g. TipTap) in the cell editor popup. The cell renderer should display rendered HTML with clickable links. **Sanitize before render** — wrap the rendered HTML with [`DOMPurify`](https://github.com/cure53/DOMPurify) (see the XSS note under M4); this work also closes that existing gap in the markdown cell template.
 
 ### F11 — Paste photo from clipboard → filesystem
 
@@ -232,6 +242,8 @@ Add a new column type `images` (array of image paths/URLs). The cell renderer sh
 
 Added a small toolbar above the grid with "+ Add row" (appends a blank row seeded via `buildBlankRow`, with the next zero-padded `id`, using `modify(..., { isArrayInsertion: true })`) and "Delete row" (removes the focused row via `modify(path, undefined, {})`, disabled when no row is focused). Both go through the shared `persist` helper for surgical JSONC writes + optimistic state + revert-on-failure.
 
+> _Note:_ the optimistic-apply + revert-on-failure logic in `persist` is hand-rolled. Fine at the current size; if mutation/rollback logic grows, TanStack Query's optimistic-update primitives cover this pattern. Awareness only — not recommended now.
+
 ### F14 — Add / remove columns
 
 A "+" button at the end of the header row opens a small form to pick a column name and type. An existing column header has a context menu or button to delete it. Both operations write to `schema.jsonc` and purge/add the corresponding key from every row in `data.jsonc`.
@@ -239,6 +251,14 @@ A "+" button at the end of the header row opens a small form to pick a column na
 ### F15 — Change column type
 
 A column header context menu lets the user change a column's type. The schema is updated; cell values are migrated best-effort (e.g. number→text is lossless; text→number parses or sets null). Writes to both `schema.jsonc` and `data.jsonc`.
+
+### F16 — Fix local asset serving (`/table-assets/*`)
+
+🐛 Bug: requesting a local asset directly, e.g. `http://localhost:5174/table-assets/assets/barista-pro-x.jpg`, returns the contents of `apps/revogrid/index.html` instead of the image. The `sirv`-backed static route documented under M1 (§ "Static asset route") is apparently being shadowed — likely Vite's SPA history-fallback middleware is matching `/table-assets/*` and returning `index.html` before `sirv` gets a chance to serve the file from `tableDir/assets/`. Needs the `sirv` middleware (or an equivalent `configureServer` route) registered ahead of Vite's fallback in `packages/file-sync/src/plugin.ts`. Image cells that reference local `assets/*.jpg` paths are presumably also broken in-grid as a result — verify once fixed.
+
+### F17 — Fix markdown copy/paste round-trip
+
+🐛 Bug: copying a markdown cell's value and pasting it back into the same cell incorrectly fans the content out across multiple cells. Example: copying `Serious machine. Needs a **grinder** and ideally a water filter. > Temperature stability is excellent.` and pasting it back fills **three** cells, each holding a fragment of the *rendered* markdown (paragraph / bold / blockquote become separate chunks). Root cause is presumably that the cell's clipboard payload is the rendered HTML/text (with block-level line breaks) rather than the raw markdown source — RevoGrid's range-paste (F01, `range={true}`) then interprets each line as a separate row/cell, the same way pasting multi-line TSV from Excel would. Fix: the markdown column's copy handler should serialize the *raw* `notes` string (single cell, single line) to the clipboard, not the rendered `innerHTML`/`textContent`.
 
 ---
 
