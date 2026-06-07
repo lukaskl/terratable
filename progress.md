@@ -157,25 +157,29 @@ All further feature work targets `apps/revogrid` exclusively.
 
 🟢 Easy (quick config / small code change) · 🟡 Medium (custom component or moderate logic) · 🔴 Hard (significant new subsystem or complex integration)
 
-| #   | Feature                                    | Difficulty | Key challenge                                                                                      |
-| --- | ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------- |
-| F01 | Multi-cell area select + copy/paste        | 🟢 Easy    | Add `range={true}` to RevoGrid; verify TSV clipboard works with Excel/Sheets                       |
-| F02 | Row drag-to-reorder                        | 🟡 Medium  | Check RevoGrid built-in row drag support; write new row order back to `data.jsonc`                 |
-| F03 | Markdown editor popup (taller)             | 🟡 Medium  | Register a custom RevoGrid editor component; split-pane raw+preview layout                         |
-| F04 | Enum dropdown editor                       | 🟡 Medium  | Register a custom select editor in RevoGrid; feed `options` from schema                            |
-| F05 | Tags editing UI (chips + add/remove)       | 🟡 Medium  | Custom editor component with chip UI; save array back via JSONC write                              |
-| F06 | Correct field-type parsing                 | 🟢 Easy    | Coerce value by column type in `onAfteredit` before `jsonc-parser.modify`                          |
-| F07 | Delete tags and photos                     | 🟢 Easy    | Handle Delete/Backspace on selected cell; write `null` / `[]` back to disk                         |
-| F08 | Active filter indicator on column header   | 🟡 Medium  | Custom header template or CSS targeting RevoGrid's filter-active state                             |
-| F09 | Undo / redo (cmd+Z, IndexedDB via `idb`)   | 🟡 Medium  | Library-backed history instead of hand-built: (A) immer `produceWithPatches` or (B) `zundo` + zustand; persist patch log via `idb`; two owners (fs / webapp) |
-| F10 | Rich text editing (paste URL as hyperlink) | 🔴 Hard    | TipTap (or similar) in custom editor; Markdown `[text](url)` serialisation; HTML renderer in cell  |
-| F11 | Paste photo from clipboard → filesystem    | 🔴 Hard    | Clipboard API + new `/api/upload-asset` endpoint in file-sync plugin; cell update                  |
-| F12 | Multiple images field (append on paste)    | 🔴 Hard    | New `images[]` column type + thumbnail strip renderer; depends on F11 upload endpoint              |
-| F13 | Add / remove rows                          | 🟢 Easy    | Toolbar button appends blank row; delete selected row; both via JSONC write                        |
-| F14 | Add / remove columns                       | 🟡 Medium  | Column-picker UI; write new column to `schema.jsonc`; add/remove key from all rows in `data.jsonc` |
-| F15 | Change column type                         | 🔴 Hard    | Type-migration logic (best-effort value coercion); update `schema.jsonc` + re-coerce `data.jsonc`  |
-| F16 | Fix local asset serving (`/table-assets/*`)| 🟡 Medium  | `sirv` static route is shadowed by Vite's SPA fallback — requests fall through to `index.html`     |
-| F17 | Fix markdown copy/paste round-trip         | 🟡 Medium  | Copy must put raw markdown on the clipboard, not rendered HTML/text — rendered multi-block content is being split across cells on paste |
+| #   | Done | Feature                                    | Difficulty | Key challenge                                                                                      |
+| --- | ---- | ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------- |
+| F01 | ✅ | Multi-cell area select + copy/paste        | 🟢 Easy    | Add `range={true}` to RevoGrid; verify TSV clipboard works with Excel/Sheets                       |
+| F02 | ⬜️ | Row drag-to-reorder                        | 🟡 Medium  | Check RevoGrid built-in row drag support; write new row order back to `data.jsonc`                 |
+| F03 | ⬜️ | Markdown editor popup (taller)             | 🟡 Medium  | Register a custom RevoGrid editor component; split-pane raw+preview layout                         |
+| F04 | ⬜️ | Enum dropdown editor                       | 🟡 Medium  | Register a custom select editor in RevoGrid; feed `options` from schema                            |
+| F05 | ⬜️ | Tags editing UI (chips + add/remove)       | 🟡 Medium  | Custom editor component with chip UI; save array back via JSONC write                              |
+| F06 | ✅ | Correct field-type parsing                 | 🟢 Easy    | Coerce value by column type in `onAfteredit` before `jsonc-parser.modify`                          |
+| F07 | ✅ | Delete tags and photos                     | 🟢 Easy    | Handle Delete/Backspace on selected cell; write `null` / `[]` back to disk                         |
+| F08 | ⬜️ | Active filter indicator on column header   | 🟡 Medium  | Custom header template or CSS targeting RevoGrid's filter-active state                             |
+| F09 | ⬜️ | Undo / redo (cmd+Z, IndexedDB via `idb`)   | 🟡 Medium  | Library-backed history instead of hand-built: (A) immer `produceWithPatches` or (B) `zundo` + zustand; persist patch log via `idb`; two owners (fs / webapp) |
+| F10 | ⬜️ | Rich text editing (paste URL as hyperlink) | 🔴 Hard    | TipTap (or similar) in custom editor; Markdown `[text](url)` serialisation; HTML renderer in cell  |
+| F11 | ⬜️ | Paste photo from clipboard → filesystem    | 🔴 Hard    | Clipboard API + new `/api/upload-asset` endpoint in file-sync plugin; cell update                  |
+| F12 | ⬜️ | Multiple images field (append on paste)    | 🔴 Hard    | New `images[]` column type + thumbnail strip renderer; depends on F11 upload endpoint              |
+| F13 | ✅ | Add / remove rows                          | 🟢 Easy    | Toolbar button appends blank row; delete selected row; both via JSONC write                        |
+| F14 | ⬜️ | Add / remove columns                       | 🟡 Medium  | Column-picker UI; write new column to `schema.jsonc`; add/remove key from all rows in `data.jsonc` |
+| F15 | ⬜️ | Change column type                         | 🔴 Hard    | Type-migration logic (best-effort value coercion); update `schema.jsonc` + re-coerce `data.jsonc`  |
+| F16 | ⬜️ | Fix local asset serving (`/table-assets/*`)| 🟡 Medium  | `sirv` static route is shadowed by Vite's SPA fallback — requests fall through to `index.html`     |
+| F17 | ⬜️ | Fix markdown copy/paste round-trip         | 🟡 Medium  | Copy must put raw markdown on the clipboard, not rendered HTML/text — rendered multi-block content is being split across cells on paste |
+| F18 | ⬜️ | Highlight cells changed by external edits  | 🟡 Medium  | Diff old vs. new row data on file-sync update; apply a fading ring style to changed cells, then clear it once the animation ends      |
+| F19 | ⬜️ | Reset/clear button for active sort & filter| 🟡 Medium  | RevoGrid doesn't surface sort/filter state to the host app (same gap as F08); detect it via grid events and clear via the grid API    |
+| F20 | ⬜️ | Persist sort/filter settings to `schema.jsonc` | 🟡 Medium | Write active sort/filter state into `schema.jsonc` via surgical JSONC edit; restore on load; pairs with F19's reset                   |
+| F21 | ⬜️ | JSON Schema for `schema.jsonc` (autocomplete) | 🟢 Easy  | Author a JSON Schema for the table-schema shape; wire it up via `$schema` or VSCode's `json.schemas` for editor autocomplete/validation |
 
 ---
 
@@ -259,6 +263,22 @@ A column header context menu lets the user change a column's type. The schema is
 ### F17 — Fix markdown copy/paste round-trip
 
 🐛 Bug: copying a markdown cell's value and pasting it back into the same cell incorrectly fans the content out across multiple cells. Example: copying `Serious machine. Needs a **grinder** and ideally a water filter. > Temperature stability is excellent.` and pasting it back fills **three** cells, each holding a fragment of the *rendered* markdown (paragraph / bold / blockquote become separate chunks). Root cause is presumably that the cell's clipboard payload is the rendered HTML/text (with block-level line breaks) rather than the raw markdown source — RevoGrid's range-paste (F01, `range={true}`) then interprets each line as a separate row/cell, the same way pasting multi-line TSV from Excel would. Fix: the markdown column's copy handler should serialize the *raw* `notes` string (single cell, single line) to the clipboard, not the rendered `innerHTML`/`textContent`.
+
+### F18 — Highlight cells changed by external file edits
+
+When `data.jsonc` changes on disk (a server-side / external edit) and live-sync pushes the new rows into the grid, visually flag exactly which cells changed — e.g. a coloured ring around the cell that fades out over ~1–2s. Requires diffing the previous row snapshot against the incoming one (matched by row `id` + column key) to compute the changed-cell set, then applying a transient CSS class (ring + opacity/box-shadow transition) to just those cells, removed automatically once the animation completes (e.g. via `transitionend` or a timeout). Should not fire for the browser's own optimistic writes — only for changes that arrive via the file-watcher path (`subscribeToFileChanges`), which the existing content-equality echo guard already distinguishes from echoes of our own saves.
+
+### F19 — Reset / clear button for active sort & filter
+
+When any column has an active sort or filter, show a "Clear"/"Reset" button in the toolbar that clears all of them in one click. Builds on the same gap noted in F08 — RevoGrid doesn't surface sort/filter state to the host app as a prop, so the toolbar needs another way to know *whether* to render the button (likely listening for RevoGrid's sort/filter-applied custom events, or reading state off `gridRef.current`) and a way to clear it (the grid's reset API, or re-applying `columns`/`source` with sort/filter config stripped).
+
+### F20 — Persist sort/filter settings to `schema.jsonc`
+
+Persist the active sort and filter configuration to disk so it survives page reloads, reusing `schema.jsonc` (already the per-table config file) rather than introducing a new one. On load, read any saved sort/filter state from `schema.jsonc` and apply it to the grid; on change, write it back using the same surgical-JSONC-edit + two-way sync pattern already used for `data.jsonc` (`modify`/`applyEdits` + `persist`). Pairs naturally with F19 — the reset button should clear both the live grid state and the persisted entry, and the JSON Schema from F21 should describe the new field's shape.
+
+### F21 — JSON Schema for `schema.jsonc`
+
+Author a JSON Schema describing the shape of a table's `schema.jsonc` (`title`, `columns[]` with `key`/`label`/`type`/`unit`/`options`/`max`, etc. — mirrors [`types.ts`](apps/revogrid/src/types.ts)) so VSCode (and other JSON-Schema-aware editors) offer autocomplete, hover docs, and validation while hand-authoring table definitions. Wire it up either via a `"$schema"` pointer inside each `schema.jsonc` or via a workspace `json.schemas` mapping (`**/schema.jsonc` → the schema file) — whichever plays more reliably with JSONC's `//` comments. Should also describe any new fields F20 introduces.
 
 ---
 
