@@ -1,6 +1,7 @@
 // Coffee Machines — schema for terratable prototype comparison
 // Column types: text, image, number, enum, rating, tags, markdown, url
 {
+  "$schema": "../../../../schemas/table-schema.schema.json",
   "title": "Coffee Machines",
   "columns": [
     { "key": "name",   "label": "Name",   "type": "text" },

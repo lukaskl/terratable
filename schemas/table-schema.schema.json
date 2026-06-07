@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://terratable.local/schemas/table-schema.schema.json",
+  "title": "terratable table schema",
+  "description": "Shape of a table's schema.jsonc — the title and column definitions for a terratable .table directory. Mirrors TableSchema/SchemaColumn in apps/revogrid/src/types.ts.",
+  "type": "object",
+  "required": ["title", "columns"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional pointer to this JSON Schema. Ignored by the app; aids editors that resolve $schema directly."
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable name of the table, shown in the app header.",
+      "minLength": 1
+    },
+    "columns": {
+      "type": "array",
+      "description": "Ordered list of column definitions. Column order here is the initial column order in the grid.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/column" }
+    }
+  },
+  "$defs": {
+    "columnType": {
+      "type": "string",
+      "description": "The data type of the column, which controls rendering and editing.",
+      "enum": [
+        "text",
+        "image",
+        "number",
+        "enum",
+        "rating",
+        "tags",
+        "markdown",
+        "url"
+      ]
+    },
+    "column": {
+      "type": "object",
+      "description": "A single column definition.",
+      "required": ["key", "label", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Field name used as the property key in each row of data.jsonc. Should be unique within the table.",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Column header text shown in the grid.",
+          "minLength": 1
+        },
+        "type": { "$ref": "#/$defs/columnType" },
+        "unit": {
+          "type": "string",
+          "description": "Unit suffix appended to formatted values (e.g. \"EUR\"). Only meaningful for number columns."
+        },
+        "options": {
+          "type": "array",
+          "description": "Allowed values for an enum column. Required for type \"enum\"; ignored for other types.",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "max": {
+          "type": "integer",
+          "description": "Maximum value for a rating column (e.g. 5 stars). Only meaningful for rating columns.",
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["options"] }
+        }
+      ]
+    }
+  }
+}

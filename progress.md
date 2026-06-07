@@ -179,13 +179,15 @@ All further feature work targets `apps/revogrid` exclusively.
 | F18 | ⬜️ | Highlight cells changed by external edits  | 🟡 Medium  | Diff old vs. new row data on file-sync update; apply a fading ring style to changed cells, then clear it once the animation ends      |
 | F19 | ⬜️ | Reset/clear button for active sort & filter| 🟡 Medium  | RevoGrid doesn't surface sort/filter state to the host app (same gap as F08); detect it via grid events and clear via the grid API    |
 | F20 | ⬜️ | Persist sort/filter settings to `schema.jsonc` | 🟡 Medium | Write active sort/filter state into `schema.jsonc` via surgical JSONC edit; restore on load; pairs with F19's reset                   |
-| F21 | ⬜️ | JSON Schema for `schema.jsonc` (autocomplete) | 🟢 Easy  | Author a JSON Schema for the table-schema shape; wire it up via `$schema` or VSCode's `json.schemas` for editor autocomplete/validation |
+| F21 | ✅ | JSON Schema for `schema.jsonc` (autocomplete) | 🟢 Easy  | Author a JSON Schema for the table-schema shape; wire it up via `$schema` or VSCode's `json.schemas` for editor autocomplete/validation |
 
 ---
 
 ## Feature backlog (post-prototype, RevoGrid)
 
 Work through these one at a time. Each feature gets its own git commit and a human review pause before the next begins.
+
+> **Convention:** this `progress.md` is the living source of truth. Every future change — feature, fix, or refactor — must update this file as part of the same work: flip the backlog-table status, add/expand the feature's detail section with what was actually built and any gotchas, and note follow-ups. This happens automatically without needing to be asked.
 
 ### F01 — Multi-cell area select + copy/paste ✅ implemented
 
@@ -276,9 +278,15 @@ When any column has an active sort or filter, show a "Clear"/"Reset" button in t
 
 Persist the active sort and filter configuration to disk so it survives page reloads, reusing `schema.jsonc` (already the per-table config file) rather than introducing a new one. On load, read any saved sort/filter state from `schema.jsonc` and apply it to the grid; on change, write it back using the same surgical-JSONC-edit + two-way sync pattern already used for `data.jsonc` (`modify`/`applyEdits` + `persist`). Pairs naturally with F19 — the reset button should clear both the live grid state and the persisted entry, and the JSON Schema from F21 should describe the new field's shape.
 
-### F21 — JSON Schema for `schema.jsonc`
+### F21 — JSON Schema for `schema.jsonc` ✅ implemented
 
-Author a JSON Schema describing the shape of a table's `schema.jsonc` (`title`, `columns[]` with `key`/`label`/`type`/`unit`/`options`/`max`, etc. — mirrors [`types.ts`](apps/revogrid/src/types.ts)) so VSCode (and other JSON-Schema-aware editors) offer autocomplete, hover docs, and validation while hand-authoring table definitions. Wire it up either via a `"$schema"` pointer inside each `schema.jsonc` or via a workspace `json.schemas` mapping (`**/schema.jsonc` → the schema file) — whichever plays more reliably with JSONC's `//` comments. Should also describe any new fields F20 introduces.
+Authored `schemas/table-schema.schema.json` (Draft-07) describing the full shape — `title` + `columns[]` with `key`/`label`/`type`/`unit`/`options`/`max` — mirroring [`types.ts`](apps/revogrid/src/types.ts). Includes hover `description`s on every field, an `enum` of the eight valid column types, and an `if`/`then` that requires `options` when `type` is `"enum"`. `additionalProperties: false` at both the root and column level, so typos and stray keys are flagged.
+
+Wired via an inline `"$schema": "../../../../schemas/table-schema.schema.json"` pointer added to all three `coffee-machines.table/schema.jsonc` files (revogrid/glide/ag-grid). Chose the inline pointer over a `.vscode/json.schemas` mapping because it's self-contained and reliable with JSONC `//` comments; the schema explicitly permits the `$schema` key, and `parseSchema` only reads `title`/`columns`, so the extra key is inert at runtime.
+
+Verified with `ajv` (Draft-07): schema compiles, all three files validate, and negative cases (enum without `options`, unknown column type, missing `title`, unknown column prop) are correctly rejected.
+
+> _Note for F20:_ the schema uses `additionalProperties: false`, so when F20 adds a persisted sort/filter field it must be described here too, or editors will flag it as invalid.
 
 ---
 
