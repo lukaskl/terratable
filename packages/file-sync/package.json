@@ -3,15 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "lint:type-check": "tsc --noemit --project ./tsconfig.json"
+  },
   "exports": {
     "./plugin": "./src/plugin.ts",
     "./client": "./src/client.ts",
     "./types": "./src/types.ts"
   },
-  "dependencies": {
-    "chokidar": "^4.0.3"
-  },
+  "dependencies": {},
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "vite": "^6.3.5",
     "typescript": "latest"
   }
