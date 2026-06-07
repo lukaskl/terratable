@@ -16,7 +16,7 @@ import {
   saveFile,
   requestFile,
   subscribeToFileChanges,
-} from "@terratable/file-sync/client";
+} from "@workspace/file-sync/client";
 import { parseSchema, parseData } from "./parseTable.js";
 import type { SchemaColumn, TableSchema, Row } from "./types.js";
 

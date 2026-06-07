@@ -10,7 +10,7 @@ importers:
 
   apps/ag-grid:
     dependencies:
-      '@terratable/file-sync':
+      '@workspace/file-sync':
         specifier: workspace:*
         version: link:../../packages/file-sync
       ag-grid-community:
@@ -59,7 +59,7 @@ importers:
       '@glideapps/glide-data-grid':
         specifier: ^6.0.3
         version: 6.0.3(lodash@4.18.1)(marked@12.0.2)(react-dom@18.3.1(react@18.3.1))(react-responsive-carousel@3.2.23)(react@18.3.1)
-      '@terratable/file-sync':
+      '@workspace/file-sync':
         specifier: workspace:*
         version: link:../../packages/file-sync
       jsonc-parser:
@@ -108,7 +108,7 @@ importers:
       '@revolist/react-datagrid':
         specifier: ^4.0.0
         version: 4.23.13
-      '@terratable/file-sync':
+      '@workspace/file-sync':
         specifier: workspace:*
         version: link:../../packages/file-sync
       jsonc-parser:
@@ -145,6 +145,19 @@ importers:
       vite:
         specifier: ^6.3.5
         version: 6.4.3(@types/node@22.19.20)(jiti@2.7.0)(lightningcss@1.32.0)
+
+  packages/base:
+    dependencies:
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.1
+        version: 18.3.31
+      typescript:
+        specifier: latest
+        version: 6.0.3
 
   packages/file-sync:
     dependencies:

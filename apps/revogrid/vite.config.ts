@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { fileSync } from "@terratable/file-sync/plugin";
+import { fileSync } from "@workspace/file-sync/plugin";
 import * as path from "node:path";
 import * as fs from "node:fs";
 

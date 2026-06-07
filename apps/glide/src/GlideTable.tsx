@@ -13,7 +13,7 @@ import DataEditor, {
 } from "@glideapps/glide-data-grid";
 import "@glideapps/glide-data-grid/dist/index.css";
 import { modify, applyEdits } from "jsonc-parser";
-import { resolveImageUrl, saveFile, requestFile, subscribeToFileChanges } from "@terratable/file-sync/client";
+import { resolveImageUrl, saveFile, requestFile, subscribeToFileChanges } from "@workspace/file-sync/client";
 import { parseSchema, parseData } from "./parseTable.js";
 import type { SchemaColumn, Row, TableSchema } from "./types.js";
 
