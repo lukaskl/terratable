@@ -1,0 +1,39 @@
+@import "ag-grid-community/styles/ag-grid.css";
+@import "ag-grid-community/styles/ag-theme-quartz.css";
+@import "tailwindcss";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* ── AG Grid cell rendering tweaks ─────────────────────────── */
+
+/* Ensure image cells are vertically centred */
+.ag-theme-quartz .ag-cell {
+  display: flex;
+  align-items: center;
+}
+
+/* Rendered markdown in cells */
+.ag-theme-quartz .cell-markdown p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-theme-quartz .cell-markdown strong { font-weight: 600; }
+.ag-theme-quartz .cell-markdown em { font-style: italic; }
+.ag-theme-quartz .cell-markdown code {
+  font-family: monospace;
+  background: #f3f4f6;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 11px;
+}

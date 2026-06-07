@@ -1,6 +1,6 @@
 # terratable — Build Progress
 
-## Status: M4 complete ✓ — Ready for M5 (AG Grid)
+## Status: M5 complete ✓ — Ready for M6 (Scoring / FINDINGS.md)
 
 ---
 
@@ -80,23 +80,49 @@ Gaps (no built-in support — per §3 "lean on built-ins" policy, not hand-built
 - **Image editing**: read-only display; note as gap
 - **Add/delete rows**: not attempted this phase
 
+### M5 — AG Grid Community prototype ✓ (`apps/ag-grid`, port 5175)
+Package: `ag-grid-community@^32` + `ag-grid-react@^32`
+
+Working features:
+- All 30 rows rendered with React `cellRenderer`s: image thumbnails, star ratings, rendered markdown (real HTML via `dangerouslySetInnerHTML`), formatted numbers with unit, enum chips with colour coding, tags chips, URL anchor links
+- Column sort (click header) — built-in
+- Floating filter row (`floatingFilter: true`) — built-in Community feature
+  - Text filter (`agTextColumnFilter`) for name/enum/tags/url/markdown
+  - Number filter (`agNumberColumnFilter`) for price and rating
+- Column resize (drag column border) — built-in via `resizable: true`
+- Column reorder (drag column header) — built-in by default (no extra prop needed)
+- Inline editing:
+  - Text, markdown, url: default text editor
+  - Number, rating: `agNumberCellEditor`
+  - Enum: `agSelectCellEditor` with values from schema options
+  - Saves to `data.jsonc` with surgical JSONC writes (comments and formatting preserved)
+- Two-way live sync: same WS pattern as Glide/RevoGrid; AG Grid's `getRowId`-based incremental diff preserves filters/sort/selection on external file changes
+- Header bar with library name + live/offline sync indicator
+- `ModuleRegistry.registerModules([AllCommunityModule])` at module level
+
+Key AG Grid API notes (for reference):
+- `ModuleRegistry.registerModules([AllCommunityModule])` required once before first render
+- `cellRenderer` accepts a React functional component (`ICellRendererParams`) — full JSX, no h() needed
+- `onCellValueChanged` fires after edit: `e.node.rowIndex`, `e.colDef.field`, `e.newValue`
+- `getRowId` enables incremental row diff when `rowData` prop changes — filters/sort survive
+- `valueParser` needed for number columns to convert string input back to number
+- `valueFormatter` controls display text (replaces cellRenderer for simple formatting)
+- `rowSelection="single"` — single-row highlight; multi-cell range is Enterprise
+
+Gaps (noted for FINDINGS.md):
+- **agSetColumnFilter**: enum checkbox-dropdown filter is Enterprise; Community uses agTextColumnFilter (type to filter by value)
+- **Range/multi-cell selection**: Excel-style cell range selection is Enterprise
+- **Advanced filter**: Enterprise only
+- **Excel-like copy/paste** (range): Enterprise only
+- **Tags editing**: no built-in array editor — read-only display
+- **Image editing**: read-only display
+- **Add/delete rows**: not attempted this phase
+
 ---
 
-## Next up: M5 — AG Grid Community prototype (`apps/ag-grid`, port 5175)
+## Next up: M6 — Scoring (`FINDINGS.md`)
 
-Per the spec (§8):
-- colDefs from schema, `cellRenderer`s for image/tags/markdown/rating/url
-- Floating filters + sort — built-in Community feature
-- Column resize and reorder — built-in Community feature
-- Sync wired (same file-sync package)
-- Header bar with sync indicator
-- Document Enterprise gaps (range selection, advanced filter, Excel copy/paste, charts, pivot)
-
-File-sync integration notes to carry forward:
-- Same `fileSync({ tableDir })` plugin pattern in `vite.config.ts`
-- Same `requestFile` + `subscribeToFileChanges` pattern
-- Keep `rows` initial state as `[]` — populate via WS pull on mount
-- Keep `rawDataRef.current` as `""` initially
+Score each prototype 1–5 on the 8 rubric categories in §11.
 
 ---
 
@@ -108,7 +134,7 @@ terratable-2/
 └─ apps/
    ├─ glide/               # ✓ M3 done — port 5173
    ├─ revogrid/            # ✓ M4 done — port 5174
-   └─ ag-grid/             # ← next — port 5175
+   └─ ag-grid/             # ✓ M5 done — port 5175
 ```
 
 Run: `pnpm dev:glide` / `pnpm dev:revogrid` / `pnpm dev:aggrid`
