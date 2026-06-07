@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* ── RevoGrid cell rendering tweaks ─────────────────────────── */
+
+/* Ensure cell content is vertically centred */
+revo-grid .rgCell {
+  display: flex;
+  align-items: center;
+}
+
+/* Image cells: fill cell height nicely */
+revo-grid .rgCell img {
+  height: 36px;
+  width: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Markdown cells: render inline (single line) */
+revo-grid .cell-markdown p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+revo-grid .cell-markdown strong { font-weight: 600; }
+revo-grid .cell-markdown em { font-style: italic; }
+revo-grid .cell-markdown code {
+  font-family: monospace;
+  background: #f3f4f6;
+  padding: 0 3px;
+  border-radius: 3px;
+}
