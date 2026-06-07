@@ -1,16 +1,18 @@
 # terratable — Build Progress
 
-## Status: M5 complete ✓ — Ready for M6 (Scoring / FINDINGS.md)
+## Status: M5 complete ✓ — RevoGrid selected as interim winner — Feature development next
 
 ---
 
 ## Completed milestones
 
 ### M0 — Workspace scaffold ✓
+
 - `pnpm-workspace.yaml`, root `package.json` (node ≥26, root scripts, packageManager pnpm@11.5.2)
 - `.nvmrc` (26), `tsconfig.base.json` (strict, moduleResolution: bundler), `.gitignore`, `README.md`, `terratable.md`
 
 ### M1 — Shared file-sync package ✓ (`packages/file-sync`)
+
 Schema-agnostic two-way file⇄browser bridge. Key design decisions and gotchas resolved:
 
 - **Transport**: Vite's built-in WebSocket (`server.ws`) for both directions
@@ -25,6 +27,7 @@ Schema-agnostic two-way file⇄browser bridge. Key design decisions and gotchas 
 Exports: `./plugin` (Vite plugin), `./client` (browser utilities), `./types`
 
 ### M2 — Sample dataset ✓
+
 - `coffee-machines.table/schema.jsonc` + `data.jsonc` (30 rows)
 - All column types covered: `text`, `image`, `number`, `enum`, `rating`, `tags`, `markdown`, `url`
 - Mix of remote Unsplash URLs and local `assets/*.jpg` paths
@@ -32,7 +35,9 @@ Exports: `./plugin` (Vite plugin), `./client` (browser utilities), `./types`
 - Copied to all three app directories (`apps/glide`, `apps/revogrid`, `apps/ag-grid`)
 
 ### M3 — Glide Data Grid prototype ✓ (`apps/glide`, port 5173)
+
 Working features:
+
 - All 30 rows rendered with correct per-type cells: image thumbnails, star ratings, markdown (stripped for display), formatted numbers with unit, tags as bubble chips, URL cells
 - Column reorder (drag) and resize — built-in
 - Multi-select rows, cells, columns — built-in
@@ -42,21 +47,25 @@ Working features:
 - Header bar with library name + live/offline sync indicator
 
 Gaps (no built-in support — per §3 "lean on built-ins" policy, not hand-built):
+
 - **Sorting**: not built into Glide Data Grid — record as gap in FINDINGS.md
 - **Filtering**: not built into Glide Data Grid — record as gap in FINDINGS.md
 - **Tags (`BubbleCell`) editing**: no built-in overlay editor in Glide v6 — read-only display
 - **Add/delete rows**: not attempted this phase
 
 Notable bugs fixed during development:
+
 - Portal div required in `index.html` (`<div id="portal" />`) for overlay editor
 - `handleHotUpdate` was the root cause of the blink+revert sync bug
 - Initial data must be fetched via WS (not HTTP) to avoid Vite's SPA fallback
 - `__INITIAL_DATA__` (baked at server start) must not be used as initial state — start with `[]` and let the WS pull populate it
 
 ### M4 — RevoGrid prototype ✓ (`apps/revogrid`, port 5174)
+
 Package: `@revolist/react-datagrid@4.23.13`
 
 Working features:
+
 - All 30 rows rendered with rich HTML cell templates: image thumbnails, star ratings, rendered markdown (real HTML via `innerHTML`), formatted numbers, enum chips with colour coding, tags chips, URL anchor links
 - Column sort (click header) — built-in
 - Column filter row (string filter for text/enum/tags/url, number filter for price) — built-in
@@ -68,6 +77,7 @@ Working features:
 - Header bar with library name + live/offline sync indicator
 
 Key RevoGrid API notes (for reference):
+
 - React event is `onAfteredit` (all lowercase), NOT `onAfterEdit`
 - Event type: `RevoGridCustomEvent<AfterEditEvent>` where `AfterEditEvent = BeforeRangeSaveDataDetails | BeforeSaveDataDetails`
 - Single-cell edit narrows to `BeforeSaveDataDetails` which has `prop`, `rowIndex`, `val`, `model`
@@ -76,14 +86,17 @@ Key RevoGrid API notes (for reference):
 - `h()` overload for array children: `h(sel, data, Array<VNode>)` — do NOT spread
 
 Gaps (no built-in support — per §3 "lean on built-ins" policy, not hand-built):
+
 - **Tags editing**: no built-in array editor — read-only display; note as gap in FINDINGS.md
 - **Image editing**: read-only display; note as gap
 - **Add/delete rows**: not attempted this phase
 
 ### M5 — AG Grid Community prototype ✓ (`apps/ag-grid`, port 5175)
+
 Package: `ag-grid-community@^32` + `ag-grid-react@^32`
 
 Working features:
+
 - All 30 rows rendered with React `cellRenderer`s: image thumbnails, star ratings, rendered markdown (real HTML via `dangerouslySetInnerHTML`), formatted numbers with unit, enum chips with colour coding, tags chips, URL anchor links
 - Column sort (click header) — built-in
 - Floating filter row (`floatingFilter: true`) — built-in Community feature
@@ -98,10 +111,12 @@ Working features:
   - Saves to `data.jsonc` with surgical JSONC writes (comments and formatting preserved)
 - Two-way live sync: same WS pattern as Glide/RevoGrid; AG Grid's `getRowId`-based incremental diff preserves filters/sort/selection on external file changes
 - Header bar with library name + live/offline sync indicator
-- `ModuleRegistry.registerModules([AllCommunityModule])` at module level
+- `ModuleRegistry.registerModules([ClientSideRowModelModule])` at module level
 
 Key AG Grid API notes (for reference):
-- `ModuleRegistry.registerModules([AllCommunityModule])` required once before first render
+
+- `ModuleRegistry.registerModules([ClientSideRowModelModule])` required once before first render
+- `AllCommunityModule` does not exist in v32.3.9 — use `ClientSideRowModelModule` instead
 - `cellRenderer` accepts a React functional component (`ICellRendererParams`) — full JSX, no h() needed
 - `onCellValueChanged` fires after edit: `e.node.rowIndex`, `e.colDef.field`, `e.newValue`
 - `getRowId` enables incremental row diff when `rowData` prop changes — filters/sort survive
@@ -110,6 +125,7 @@ Key AG Grid API notes (for reference):
 - `rowSelection="single"` — single-row highlight; multi-cell range is Enterprise
 
 Gaps (noted for FINDINGS.md):
+
 - **agSetColumnFilter**: enum checkbox-dropdown filter is Enterprise; Community uses agTextColumnFilter (type to filter by value)
 - **Range/multi-cell selection**: Excel-style cell range selection is Enterprise
 - **Advanced filter**: Enterprise only
@@ -120,9 +136,109 @@ Gaps (noted for FINDINGS.md):
 
 ---
 
-## Next up: M6 — Scoring (`FINDINGS.md`)
+## Grid selection decision
 
-Score each prototype 1–5 on the 8 rubric categories in §11.
+**Interim winner: RevoGrid** (`apps/revogrid`, port 5174)
+
+Reasoning:
+
+- Multi-cell area selection (shift+click, range copy/paste to/from Excel/Sheets) is a must-have. RevoGrid supports this natively in the Community build (`range={true}`). AG Grid puts it behind Enterprise (paid). This alone disqualifies AG Grid.
+- Glide's canvas rendering makes editing-heavy features (rich text, tag chips with delete buttons, paste-to-image, etc.) significantly harder to implement than RevoGrid's HTML/React cell model.
+- RevoGrid has built-in sort, filter, resize, reorder, and range selection — all Community/MIT.
+
+"Interim" qualifier: if a dealbreaker surfaces during feature development, revisit.
+
+All further feature work targets `apps/revogrid` exclusively.
+
+---
+
+## Feature backlog summary
+
+🟢 Easy (quick config / small code change) · 🟡 Medium (custom component or moderate logic) · 🔴 Hard (significant new subsystem or complex integration)
+
+| #   | Feature                                    | Difficulty | Key challenge                                                                                      |
+| --- | ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------- |
+| F01 | Multi-cell area select + copy/paste        | 🟢 Easy    | Add `range={true}` to RevoGrid; verify TSV clipboard works with Excel/Sheets                       |
+| F02 | Row drag-to-reorder                        | 🟡 Medium  | Check RevoGrid built-in row drag support; write new row order back to `data.jsonc`                 |
+| F03 | Markdown editor popup (taller)             | 🟡 Medium  | Register a custom RevoGrid editor component; split-pane raw+preview layout                         |
+| F04 | Enum dropdown editor                       | 🟡 Medium  | Register a custom select editor in RevoGrid; feed `options` from schema                            |
+| F05 | Tags editing UI (chips + add/remove)       | 🟡 Medium  | Custom editor component with chip UI; save array back via JSONC write                              |
+| F06 | Correct field-type parsing                 | 🟢 Easy    | Coerce value by column type in `onAfteredit` before `jsonc-parser.modify`                          |
+| F07 | Delete tags and photos                     | 🟢 Easy    | Handle Delete/Backspace on selected cell; write `null` / `[]` back to disk                         |
+| F08 | Active filter indicator on column header   | 🟡 Medium  | Custom header template or CSS targeting RevoGrid's filter-active state                             |
+| F09 | Undo / redo (cmd+Z, IndexedDB via `idb`)   | 🔴 Hard    | New history subsystem; intercept all edits; persist across reloads; two owners (fs / webapp)       |
+| F10 | Rich text editing (paste URL as hyperlink) | 🔴 Hard    | TipTap (or similar) in custom editor; Markdown `[text](url)` serialisation; HTML renderer in cell  |
+| F11 | Paste photo from clipboard → filesystem    | 🔴 Hard    | Clipboard API + new `/api/upload-asset` endpoint in file-sync plugin; cell update                  |
+| F12 | Multiple images field (append on paste)    | 🔴 Hard    | New `images[]` column type + thumbnail strip renderer; depends on F11 upload endpoint              |
+| F13 | Add / remove rows                          | 🟢 Easy    | Toolbar button appends blank row; delete selected row; both via JSONC write                        |
+| F14 | Add / remove columns                       | 🟡 Medium  | Column-picker UI; write new column to `schema.jsonc`; add/remove key from all rows in `data.jsonc` |
+| F15 | Change column type                         | 🔴 Hard    | Type-migration logic (best-effort value coercion); update `schema.jsonc` + re-coerce `data.jsonc`  |
+
+---
+
+## Feature backlog (post-prototype, RevoGrid)
+
+Work through these one at a time. Each feature gets its own git commit and a human review pause before the next begins.
+
+### F01 — Multi-cell area select + copy/paste ✅ implemented
+
+Enabled `range={true}` on the RevoGrid component (`RevoTable.tsx`). Shift+click range selection, Ctrl+C/Ctrl+V TSV clipboard, and range-clear are RevoGrid built-ins — no extra glue needed. Human review of the Excel/Sheets round-trip still pending (per §3 "no headless browser testing" policy).
+
+### F02 — Row drag-to-reorder
+
+Add row drag handles so rows can be manually reordered when no sort is active. Reorder must write the new row order back to `data.jsonc` via surgical JSONC edit.
+
+### F03 — Markdown editor popup (taller)
+
+When editing a `markdown` column, open a taller popup editor (not a single-line input). Ideally a split-pane: raw markdown on the left, live preview on the right. Save on blur/confirm.
+
+### F04 — Enum dropdown editor (RevoGrid gap)
+
+Editing a `type` (enum) cell should show a dropdown of the allowed values from `schema.jsonc`, not a free-text input. Wire `options` from the schema column into a custom select editor.
+
+### F05 — Tags editing UI
+
+Clicking into a `tags` cell opens an editor showing existing tags as removable chips, plus an input to add new tags. Save writes the updated array back to `data.jsonc`.
+
+### F06 — Correct field-type parsing ✅ implemented
+
+Added `coerceValue(col, raw)` in `RevoTable.tsx`: `number`/`rating` values are converted to a JSON number (or `null` if empty/unparsable) before `jsonc-parser.modify`; other types pass through unchanged. Wired into `handleAfteredit` ahead of the surgical write.
+
+### F07 — Delete tags and photos ✅ implemented
+
+Track the focused cell via `onAfterfocus` (`{ rowId, column }`); a `keydown` handler on the grid wrapper intercepts Delete/Backspace on `image`/`tags` cells and writes `null`/`[]` via the same surgical-write path as edits (`emptyValueFor(col)`).
+
+### F08 — Active filter indicator on column header
+
+When a filter is active on a column, visually distinguish its header (e.g. highlight colour, icon). RevoGrid may need a custom header template or CSS targeting the filter state.
+
+### F09 — Undo / redo (cmd+Z / cmd+shift+Z)
+
+Intercept cell edits and maintain a history stack. Use `idb` (the IndexedDB wrapper library) to persist history across page reloads. Support two "owners" of history entries: `filesystem` (external file change) and `webapp` (in-browser edit). Undo reverts the last entry; redo re-applies it. History stored per table path.
+
+### F10 — Rich text editing (links in text fields)
+
+For `text` and `markdown` columns: if the user has a URL in the clipboard and text selected, pasting should insert a hyperlink (Markdown `[text](url)` for markdown columns; a `<a>` for text columns). Use a lightweight rich text editor (e.g. TipTap) in the cell editor popup. The cell renderer should display rendered HTML with clickable links.
+
+### F11 — Paste photo from clipboard → filesystem
+
+When a `image` cell is selected and the user pastes (Ctrl/Cmd+V) an image from the clipboard (e.g. a screenshot), the image should be written to `assets/` in the `.table` directory and the cell value updated to its relative path. Requires a new `/api/upload-asset` endpoint in the `file-sync` Vite plugin.
+
+### F12 — Multiple images field
+
+Add a new column type `images` (array of image paths/URLs). The cell renderer shows a horizontal strip of thumbnails. Pasting an image appends to the array (does not replace). Requires the same `/api/upload-asset` endpoint as F11.
+
+### F13 — Add / remove rows ✅ implemented
+
+Added a small toolbar above the grid with "+ Add row" (appends a blank row seeded via `buildBlankRow`, with the next zero-padded `id`, using `modify(..., { isArrayInsertion: true })`) and "Delete row" (removes the focused row via `modify(path, undefined, {})`, disabled when no row is focused). Both go through the shared `persist` helper for surgical JSONC writes + optimistic state + revert-on-failure.
+
+### F14 — Add / remove columns
+
+A "+" button at the end of the header row opens a small form to pick a column name and type. An existing column header has a context menu or button to delete it. Both operations write to `schema.jsonc` and purge/add the corresponding key from every row in `data.jsonc`.
+
+### F15 — Change column type
+
+A column header context menu lets the user change a column's type. The schema is updated; cell values are migrated best-effort (e.g. number→text is lossless; text→number parses or sets null). Writes to both `schema.jsonc` and `data.jsonc`.
 
 ---
 
