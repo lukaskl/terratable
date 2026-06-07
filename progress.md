@@ -1,6 +1,6 @@
 # terratable — Build Progress
 
-## Status: M3 complete ✓ — Ready for M4 (RevoGrid)
+## Status: M4 complete ✓ — Ready for M5 (AG Grid)
 
 ---
 
@@ -53,22 +53,48 @@ Notable bugs fixed during development:
 - Initial data must be fetched via WS (not HTTP) to avoid Vite's SPA fallback
 - `__INITIAL_DATA__` (baked at server start) must not be used as initial state — start with `[]` and let the WS pull populate it
 
+### M4 — RevoGrid prototype ✓ (`apps/revogrid`, port 5174)
+Package: `@revolist/react-datagrid@4.23.13`
+
+Working features:
+- All 30 rows rendered with rich HTML cell templates: image thumbnails, star ratings, rendered markdown (real HTML via `innerHTML`), formatted numbers, enum chips with colour coding, tags chips, URL anchor links
+- Column sort (click header) — built-in
+- Column filter row (string filter for text/enum/tags/url, number filter for price) — built-in
+- Column resize (drag column border) — built-in via `resize={true}`
+- Column reorder (drag column header) — built-in via `canMoveColumns={true}`
+- Row number gutter via `rowHeaders={true}`
+- Inline editing: double-click opens editor; saves to `data.jsonc` with surgical JSONC writes (comments and formatting preserved)
+- Two-way live sync: same pattern as Glide — WS pull on mount, `onAfteredit` for browser→disk, content-equality echo guard
+- Header bar with library name + live/offline sync indicator
+
+Key RevoGrid API notes (for reference):
+- React event is `onAfteredit` (all lowercase), NOT `onAfterEdit`
+- Event type: `RevoGridCustomEvent<AfterEditEvent>` where `AfterEditEvent = BeforeRangeSaveDataDetails | BeforeSaveDataDetails`
+- Single-cell edit narrows to `BeforeSaveDataDetails` which has `prop`, `rowIndex`, `val`, `model`
+- Grid-level filter: `filter={true}` (boolean); column-level filter: `filter: 'rgString' | 'rgNumber' | false`
+- Column reorder: `canMoveColumns={true}` (NOT `columnReorder`)
+- `h()` overload for array children: `h(sel, data, Array<VNode>)` — do NOT spread
+
+Gaps (no built-in support — per §3 "lean on built-ins" policy, not hand-built):
+- **Tags editing**: no built-in array editor — read-only display; note as gap in FINDINGS.md
+- **Image editing**: read-only display; note as gap
+- **Add/delete rows**: not attempted this phase
+
 ---
 
-## Next up: M4 — RevoGrid prototype (`apps/revogrid`, port 5174)
+## Next up: M5 — AG Grid Community prototype (`apps/ag-grid`, port 5175)
 
 Per the spec (§8):
-- Web Component with React wrapper — cell templates return HTML/components
-- Built-in sorting, filtering, column resize/reorder
-- Range selection + keyboard navigation
-- Rich cells (image, tags, markdown) via HTML templates
-- Wire up `file-sync` (same package, different port)
+- colDefs from schema, `cellRenderer`s for image/tags/markdown/rating/url
+- Floating filters + sort — built-in Community feature
+- Column resize and reorder — built-in Community feature
+- Sync wired (same file-sync package)
 - Header bar with sync indicator
+- Document Enterprise gaps (range selection, advanced filter, Excel copy/paste, charts, pivot)
 
 File-sync integration notes to carry forward:
-- The plugin is already imported in all three apps' `data/` directories (data copied)
-- Use the same `fileSync({ tableDir })` plugin pattern in `vite.config.ts`
-- Browser: same `requestFile` + `subscribeToFileChanges` pattern
+- Same `fileSync({ tableDir })` plugin pattern in `vite.config.ts`
+- Same `requestFile` + `subscribeToFileChanges` pattern
 - Keep `rows` initial state as `[]` — populate via WS pull on mount
 - Keep `rawDataRef.current` as `""` initially
 
@@ -81,8 +107,8 @@ terratable-2/
 ├─ packages/file-sync/     # shared sync bridge (complete)
 └─ apps/
    ├─ glide/               # ✓ M3 done — port 5173
-   ├─ revogrid/            # ← next — port 5174
-   └─ ag-grid/             # ← later — port 5175
+   ├─ revogrid/            # ✓ M4 done — port 5174
+   └─ ag-grid/             # ← next — port 5175
 ```
 
 Run: `pnpm dev:glide` / `pnpm dev:revogrid` / `pnpm dev:aggrid`

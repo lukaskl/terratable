@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RevoGrid } from "@revolist/react-datagrid";
 import type {
   ColumnRegular,
@@ -268,7 +268,15 @@ export default function RevoTable({ initialSchemaRaw, initialDataRaw, dataRelPat
   const rawDataRef = useRef<string>("");
 
   // Stable column definitions derived from schema (schema doesn't change at runtime)
-  const columns: ColumnRegular[] = schema.columns.map(buildColumn);
+  // Memoize column definitions so RevoGrid gets the same array reference across
+  // renders that only change `rows`. Without this, every setRows() call creates
+  // new column objects → RevoGrid interprets them as a column config change →
+  // sort/filter state resets. schema never changes after mount, so this memo
+  // effectively runs once.
+  const columns = useMemo<ColumnRegular[]>(
+    () => schema.columns.map(buildColumn),
+    [schema]
+  );
 
   // ── Two-way sync ──────────────────────────────────────────────────────────
   useEffect(() => {
