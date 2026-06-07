@@ -160,7 +160,7 @@ All further feature work targets `apps/revogrid` exclusively.
 | #   | Done | Feature                                    | Difficulty | Key challenge                                                                                      |
 | --- | ---- | ------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------- |
 | F01 | ✅ | Multi-cell area select + copy/paste        | 🟢 Easy    | Add `range={true}` to RevoGrid; verify TSV clipboard works with Excel/Sheets                       |
-| F02 | ⬜️ | Row drag-to-reorder                        | 🟡 Medium  | Check RevoGrid built-in row drag support; write new row order back to `data.jsonc`                 |
+| F02 | ✅ | Row drag-to-reorder                        | 🟡 Medium  | Check RevoGrid built-in row drag support; write new row order back to `data.jsonc`                 |
 | F03 | ⬜️ | Markdown editor popup (taller)             | 🟡 Medium  | Register a custom RevoGrid editor component; split-pane raw+preview layout                         |
 | F04 | ⬜️ | Enum dropdown editor                       | 🟡 Medium  | Register a custom select editor in RevoGrid; feed `options` from schema                            |
 | F05 | ⬜️ | Tags editing UI (chips + add/remove)       | 🟡 Medium  | Custom editor component with chip UI; save array back via JSONC write                              |
@@ -193,9 +193,26 @@ Work through these one at a time. Each feature gets its own git commit and a hum
 
 Enabled `range={true}` on the RevoGrid component (`RevoTable.tsx`). Shift+click range selection, Ctrl+C/Ctrl+V TSV clipboard, and range-clear are RevoGrid built-ins — no extra glue needed. Human review of the Excel/Sheets round-trip still pending (per §3 "no headless browser testing" policy).
 
-### F02 — Row drag-to-reorder
+### F02 — Row drag-to-reorder ✅ implemented
 
-Add row drag handles so rows can be manually reordered when no sort is active. Reorder must write the new row order back to `data.jsonc` via surgical JSONC edit.
+Row drag handles reorder rows and write the new order back to `data.jsonc`, and column drag-to-reorder now also persists to `schema.jsonc`.
+
+**Shared utility — `reorderArrayElements` (`apps/revogrid/src/lib/reorderJsonc.ts`):**
+A pure `(text, path, newOrder) → string` function that moves original JSONC text spans rather than re-serializing values. This preserves per-element formatting and comments through reorder. Two comment scopes are handled: comments inside an element travel automatically (within its span); own-line comments directly above an element travel with it (cases 1 & 2 from the spec). Known limitation (accepted): a trailing same-line comment stays attached to its slot position rather than moving with the element — the output is still valid JSONC, values reorder correctly, and the comment is simply positionally fixed. A companion `moveIndex(n, from, to)` helper builds the permutation array for single-element moves.
+
+**Why not `modify`/`applyEdits` for reorder:** `jsonc-parser`'s `modify` serializes the moved value back to a single-line JSON string, collapsing multi-line formatting and dropping JSONC comments. The text-span approach avoids this by moving the source characters directly. All other mutations (cell edits, add/delete row) continue to use `modify`/`applyEdits` as before.
+
+**F02 — row drag:** RevoGrid's `roworderchanged` event fires `{ from, to }` before the grid reorders its own store. `useRowReorder` (already wired) calls `preventDefault()` to cancel that internal reorder and calls `moveRow(from, to)` instead, keeping the grid as a thin controlled view over `rows`. `moveRow` now uses `reorderArrayElements(rawDataRef.current, [], moveIndex(n, from, to))` → `persist(updatedRaw, prev => newOrder.map(i => prev[i]))`. Drag is silently rejected when a sort or filter is active (visible row count or order differs from source) — this is the safest choice since the visual index would not match the file index.
+
+**Column reorder persistence:** `columndragend` fires from the ColumnMovePlugin via `dispatchEvent` (not a Stencil EventEmitter), so it isn't in the React JSX prop types. Wired via `useEffect` + `addEventListener("columndragend", ...)` on the grid element. On each drag end, `reorderColumns(order)` in `useTableData` writes `reorderArrayElements(rawSchemaRef.current, ["columns"], order)` to disk via `saveFile(schemaRelPath, ...)` — optimistic stamping + revert on failure, same pattern as `persist`. No in-memory `columns` array update is emitted after a column reorder because that would reset sort/filter state; the visual order is already correct from RevoGrid's internal move.
+
+**`rawSchemaRef`:** Seeded from `initialSchemaRaw` (baked at server start); updated on every schema write. No live re-sync — `subscribeToFileChanges` only watches `dataRelPath`, so there is no echo risk.
+
+**`schemaRelPath` threading:** `__SCHEMA_REL_PATH__` was already defined in `vite.config.ts`; it's now declared in `App.tsx` and passed down through `RevoTable` props to `useTableData`.
+
+**Tests:** `reorderJsonc.test.ts` (vitest) covers all 5 required cases (inner comment, leading own-line comment, trailing comment, no-op/single-element, nested `["columns"]` path). The utility was also smoke-tested with a standalone node:test script (14/14 pass) before the vitest suite was authored. Run with `pnpm test` after `pnpm install` (vitest added to `devDependencies`).
+
+**SyntaxKind / isolatedModules note:** `jsonc-parser` exports `SyntaxKind` as an ambient const enum. `tsc --noemit` with `isolatedModules: true` forbids referencing ambient const enums. Resolved by using numeric literals (`12`, `13`, `17`) with constants named `SK_LINE_COMMENT`, `SK_BLOCK_COMMENT`, `SK_EOF` — values are stable across jsonc-parser v3.x and verified against the UMD runtime build.
 
 ### F03 — Markdown editor popup (taller)
 
@@ -253,6 +270,8 @@ Added a small toolbar above the grid with "+ Add row" (appends a blank row seede
 ### F14 — Add / remove columns
 
 A "+" button at the end of the header row opens a small form to pick a column name and type. An existing column header has a context menu or button to delete it. Both operations write to `schema.jsonc` and purge/add the corresponding key from every row in `data.jsonc`.
+
+> **Note:** Column drag-to-reorder now persists to `schema.jsonc` (implemented as part of F02). The `rawSchemaRef` + `saveFile(schemaRelPath, ...)` pattern established there is the correct write path for all future schema mutations (F14, F15, F20).
 
 ### F15 — Change column type
 

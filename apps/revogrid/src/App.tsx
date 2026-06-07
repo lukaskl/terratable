@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import RevoTable from "./RevoTable.js";
 
 declare const __DATA_REL_PATH__: string;
+declare const __SCHEMA_REL_PATH__: string;
 declare const __INITIAL_SCHEMA__: string;
 declare const __INITIAL_DATA__: string;
 
@@ -58,6 +59,7 @@ export default function App() {
         initialSchemaRaw={__INITIAL_SCHEMA__}
         initialDataRaw={__INITIAL_DATA__}
         dataRelPath={__DATA_REL_PATH__}
+        schemaRelPath={__SCHEMA_REL_PATH__}
       />
     </div>
   );

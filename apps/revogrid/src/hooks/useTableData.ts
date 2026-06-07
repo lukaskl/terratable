@@ -10,28 +10,45 @@ import { parseData } from "../parseTable.js";
 import { buildColumn } from "../columns/buildColumn.js";
 import { buildBlankRow, nextRowId } from "../lib/rows.js";
 import type { CellWrite } from "../lib/cellWrites.js";
+import { moveIndex, reorderArrayElements } from "../lib/reorderJsonc.js";
 import type { Row, TableSchema } from "../types.js";
 
 /**
  * Owns the table's data lifecycle: the live rows, the last-known raw JSONC
  * (for surgical, comment-preserving writes), the two-way file-sync wiring, and
  * the optimistic persist/revert primitive that every mutation flows through.
+ *
+ * Also owns schema.jsonc persistence for column reorder — `schemaRelPath` and
+ * `initialSchemaRaw` are threaded in so column drag-to-reorder can write back
+ * to disk with formatting and comments intact (via `reorderArrayElements`).
  */
-export function useTableData(schema: TableSchema, dataRelPath: string) {
+export function useTableData(
+  schema: TableSchema,
+  dataRelPath: string,
+  schemaRelPath: string,
+  initialSchemaRaw: string
+) {
   // Start empty — WS pull on mount fills rows within milliseconds.
   const [rows, setRows] = useState<Row[]>([]);
 
-  // Last-known raw JSONC text; used for surgical writes that preserve comments.
+  // Last-known raw JSONC text for data.jsonc; used for surgical writes.
   const rawDataRef = useRef<string>("");
+
+  // Last-known raw JSONC text for schema.jsonc; seeded from the baked-in initial
+  // value and updated on every column-reorder write (no live re-sync for schema).
+  const rawSchemaRef = useRef<string>(initialSchemaRaw);
 
   // Stable column definitions derived from schema (schema doesn't change at runtime).
   // Memoize so RevoGrid gets the same array reference across renders that only
   // change `rows`. Without this, every setRows() creates new column objects →
   // RevoGrid reads them as a column config change → sort/filter state resets.
-  const columns = useMemo<ColumnRegular[]>(
-    () => schema.columns.map(buildColumn),
-    [schema]
-  );
+  // First column carries the drag handle (F02) — RevoGrid renders it as a
+  // grip inside the cell via `column.rowDrag`.
+  const columns = useMemo<ColumnRegular[]>(() => {
+    const built = schema.columns.map(buildColumn);
+    if (built[0]) built[0] = { ...built[0], rowDrag: true };
+    return built;
+  }, [schema]);
 
   // ── Two-way sync ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -118,5 +135,38 @@ export function useTableData(schema: TableSchema, dataRelPath: string) {
     [rows, persist]
   );
 
-  return { rows, columns, writeCells, addRow, deleteRow };
+  // Moves a row from one source index to another (drag-to-reorder, F02).
+  // Uses reorderArrayElements to move the original JSONC text spans so that
+  // per-row comments and formatting survive the reorder (unlike modify/applyEdits,
+  // which would re-serialize each moved object and collapse its formatting).
+  const moveRow = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      if (!rows[fromIndex]) return;
+      const newOrder = moveIndex(rows.length, fromIndex, toIndex);
+      const updatedRaw = reorderArrayElements(rawDataRef.current, [], newOrder);
+      persist(updatedRaw, (prev) => newOrder.map((i) => prev[i]));
+    },
+    [rows, persist]
+  );
+
+  // Persists a column reorder to schema.jsonc. `newOrder[i]` = original index
+  // of the column now at visual position `i` (from ColumnDragEventData.order).
+  // Uses reorderArrayElements so schema comments and formatting survive.
+  // No in-memory schema/columns update: RevoGrid already moved them visually,
+  // and re-emitting a new `columns` array reference would reset sort/filter state.
+  const reorderColumns = useCallback(
+    (newOrder: number[]) => {
+      const prevRaw = rawSchemaRef.current;
+      const updatedRaw = reorderArrayElements(prevRaw, ["columns"], newOrder);
+      rawSchemaRef.current = updatedRaw;
+      saveFile(schemaRelPath, updatedRaw).catch((err) => {
+        console.error("[revogrid] schema save failed:", err);
+        rawSchemaRef.current = prevRaw;
+      });
+    },
+    [schemaRelPath]
+  );
+
+  return { rows, columns, writeCells, addRow, deleteRow, moveRow, reorderColumns };
 }

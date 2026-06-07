@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RevoGrid } from "@revolist/react-datagrid";
 import type {
   AfterEditEvent,
@@ -9,6 +9,7 @@ import { collectWrites } from "./lib/cellWrites.js";
 import { useTableData } from "./hooks/useTableData.js";
 import { useFocusedCell } from "./hooks/useFocusedCell.js";
 import { useRangeClear } from "./hooks/useRangeClear.js";
+import { useRowReorder } from "./hooks/useRowReorder.js";
 import { Toolbar } from "./components/Toolbar.js";
 import type { TableSchema } from "./types.js";
 
@@ -17,9 +18,15 @@ interface Props {
   initialDataRaw: string;
   /** Relative path to data.jsonc (e.g. "data.jsonc"), used on the WS wire. */
   dataRelPath: string;
+  /** Relative path to schema.jsonc, used when persisting column reorder. */
+  schemaRelPath: string;
 }
 
-export default function RevoTable({ initialSchemaRaw, dataRelPath }: Props) {
+export default function RevoTable({
+  initialSchemaRaw,
+  dataRelPath,
+  schemaRelPath,
+}: Props) {
   const [schema] = useState<TableSchema>(() => parseSchema(initialSchemaRaw));
 
   // Underlying web component instance — needed to read the live multi-cell
@@ -27,12 +34,11 @@ export default function RevoTable({ initialSchemaRaw, dataRelPath }: Props) {
   // operations RevoGrid doesn't expose through the `afteredit` event (F07).
   const gridRef = useRef<HTMLRevoGridElement | null>(null);
 
-  const { rows, columns, writeCells, addRow, deleteRow } = useTableData(
-    schema,
-    dataRelPath
-  );
+  const { rows, columns, writeCells, addRow, deleteRow, moveRow, reorderColumns } =
+    useTableData(schema, dataRelPath, schemaRelPath, initialSchemaRaw);
   const { focusedCell, setFocusedCell, handleAfterFocus } = useFocusedCell();
   const handleKeyDown = useRangeClear({ gridRef, rows, schema, writeCells });
+  const handleRoworderchanged = useRowReorder({ gridRef, rows, moveRow });
 
   const handleAfteredit = useCallback(
     (e: RevoGridCustomEvent<AfterEditEvent>) => {
@@ -46,6 +52,24 @@ export default function RevoTable({ initialSchemaRaw, dataRelPath }: Props) {
     deleteRow(focusedCell.rowId);
     setFocusedCell(null);
   }, [focusedCell, deleteRow, setFocusedCell]);
+
+  // Column drag-to-reorder: `columndragend` is emitted by the ColumnMovePlugin
+  // via dispatchEvent (not a Stencil EventEmitter), so it doesn't appear in the
+  // React component's JSX props. Wire it directly on the DOM element.
+  // `reorderColumns` is stable (useCallback + [schemaRelPath]), so the effect
+  // only re-runs if schemaRelPath changes (never at runtime).
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const handler = (e: Event) => {
+      const { order, type } = (e as CustomEvent<{ order: number[]; type: string }>).detail;
+      // Only persist regular (non-pinned) column reorders.
+      if (type !== "rgCol") return;
+      reorderColumns(order);
+    };
+    grid.addEventListener("columndragend", handler);
+    return () => grid.removeEventListener("columndragend", handler);
+  }, [reorderColumns]);
 
   return (
     <div
@@ -73,6 +97,7 @@ export default function RevoTable({ initialSchemaRaw, dataRelPath }: Props) {
           // ─────────────────────────────────────────────────────────────────
           onAfteredit={handleAfteredit}
           onAfterfocus={handleAfterFocus}
+          onRoworderchanged={handleRoworderchanged}
           style={{ height: "100%", width: "100%" }}
         />
       </div>
